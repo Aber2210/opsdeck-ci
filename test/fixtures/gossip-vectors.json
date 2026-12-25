@@ -1,0 +1,123 @@
+{
+  "normalizeVector": [
+    { "in": { "services": 5, "profiles": -1, "alerts": "2", "extra": 9 }, "out": { "services": 5, "profiles": 0, "alerts": 2 } },
+    { "in": { "services": 9999999999 }, "out": { "services": 2147483647, "profiles": 0, "alerts": 0 } },
+    { "in": null, "out": { "services": 0, "profiles": 0, "alerts": 0 } }
+  ],
+  "normalizeKnown": {
+    "in": {
+      "p1": { "services": 1 },
+      "bad": "x",
+      "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz": { "services": 2 },
+      "": { "services": 3 }
+    },
+    "outKeys": ["p1", "bad"],
+    "outP1": { "services": 1, "profiles": 0, "alerts": 0 },
+    "outBad": { "services": 0, "profiles": 0, "alerts": 0 }
+  },
+  "stableJson": [
+    { "in": { "b": 1, "a": { "d": 2, "c": [1, { "y": 1, "x": 2 }] } }, "out": "{\"a\":{\"c\":[1,{\"x\":2,\"y\":1}],\"d\":2},\"b\":1}" }
+  ],
+  "versionGreater": [
+    { "a": { "seq": 2, "ts": 1, "origin": "A" }, "b": { "seq": 1, "ts": 9, "origin": "Z" }, "out": true },
+    { "a": { "seq": 2, "ts": 5, "origin": "A" }, "b": { "seq": 2, "ts": 4, "origin": "Z" }, "out": true },
+    { "a": { "seq": 2, "ts": 5, "origin": "B" }, "b": { "seq": 2, "ts": 5, "origin": "A" }, "out": true },
+    { "a": { "seq": 2, "ts": 5, "origin": "A" }, "b": { "seq": 2, "ts": 5, "origin": "A" }, "out": false },
+    { "a": { "seq": 1, "ts": 5, "origin": "Z" }, "b": { "seq": 2, "ts": 0, "origin": "A" }, "out": false }
+  ],
+  "pickPeers": [
+    { "ids": ["c", "a", "b", "a"], "k": 2, "round": 0, "out": ["a", "b"] },
+    { "ids": ["c", "a", "b"], "k": 2, "round": 1, "out": ["b", "c"] },
+    { "ids": ["c", "a", "b"], "k": 2, "round": 2, "out": ["c", "a"] },
+    { "ids": ["c", "a", "b"], "k": 2, "round": 3, "out": ["a", "b"] },
+    { "ids": ["c", "a", "b"], "k": 2, "round": -1, "out": ["c", "a"] },
+    { "ids": ["a", "b"], "k": 5, "round": 0, "out": ["a", "b"] },
+    { "ids": [], "k": 2, "round": 0, "out": [] },
+    { "ids": ["a"], "k": 0, "round": 0, "out": [] }
+  ],
+  "applyDelta": {
+    "node": "A",
+    "ops": [
+      { "op": "put", "kind": "services", "id": "s1", "value": { "name": "S1" }, "now": 100 },
+      { "op": "put", "kind": "services", "id": "s2", "value": { "name": "S2" }, "now": 101 },
+      { "op": "put", "kind": "profiles", "id": "p1", "value": { "name": "P1" }, "now": 102 }
+    ],
+    "delta": {
+      "v": 2,
+      "node": "B",
+      "entries": [
+        { "kind": "services", "id": "s1", "origin": "B", "seq": 9, "ts": 100, "deleted": false, "value": { "name": "S1-B" } },
+        { "kind": "services", "id": "s2", "origin": "B", "seq": 2, "ts": 999, "deleted": false, "value": { "name": "S2-B" } },
+        { "kind": "services", "id": "s3", "origin": "B", "seq": 1, "ts": 50, "deleted": false, "value": { "name": "S3" } },
+        { "kind": "profiles", "id": "p1", "origin": "B", "seq": 1, "ts": 103, "deleted": false, "value": { "name": "P1-B" } },
+        { "kind": "alerts", "id": "a1", "origin": "B", "seq": 1, "ts": 120, "deleted": true }
+      ]
+    },
+    "expect": {
+      "applied": 5,
+      "changed": 4,
+      "reapplyChanged": 0,
+      "clock": 9,
+      "live": {
+        "services": { "s1": { "name": "S1-B" }, "s2": { "name": "S2-B" }, "s3": { "name": "S3" } },
+        "profiles": { "p1": { "name": "P1" } },
+        "alerts": {}
+      },
+      "knownA": { "services": 2, "profiles": 3, "alerts": 0 },
+      "knownB": { "services": 9, "profiles": 1, "alerts": 1 }
+    },
+    "invalidEntries": [
+      { "kind": "bad", "id": "x", "origin": "A", "seq": 1, "ts": 1, "deleted": false, "value": 1 },
+      { "kind": "services", "id": "", "origin": "A", "seq": 1, "ts": 1, "deleted": false, "value": 1 },
+      { "kind": "services", "id": "x", "origin": "", "seq": 1, "ts": 1, "deleted": false, "value": 1 },
+      { "kind": "services", "id": "x", "origin": "A", "seq": 0, "ts": 1, "deleted": false, "value": 1 },
+      { "kind": "services", "id": "x", "origin": "A", "seq": 2147483648, "ts": 1, "deleted": false, "value": 1 },
+      { "kind": "services", "id": "x", "origin": "A", "seq": 1, "ts": -1, "deleted": false, "value": 1 },
+      { "kind": "services", "id": "x", "origin": "A", "seq": 1, "ts": 1, "deleted": "no", "value": 1 },
+      { "kind": "services", "id": "x", "origin": "A", "seq": 1, "ts": 1, "deleted": false }
+    ]
+  },
+  "buildDelta": {
+    "node": "A",
+    "ops": [
+      { "op": "put", "kind": "services", "id": "s1", "value": { "n": 0 }, "now": 10 },
+      { "op": "put", "kind": "services", "id": "s2", "value": { "n": 1 }, "now": 11 },
+      { "op": "put", "kind": "services", "id": "s3", "value": { "n": 2 }, "now": 12 },
+      { "op": "put", "kind": "profiles", "id": "p1", "value": { "name": "P" }, "now": 20 },
+      { "op": "put", "kind": "alerts", "id": "a1", "value": { "ts": 1 }, "now": 21 },
+      { "op": "delete", "kind": "alerts", "id": "a1", "now": 22 }
+    ],
+    "calls": [
+      { "since": {}, "full": false, "limit": 2, "expectKeys": ["services:s1", "services:s2"], "expectMore": true, "expectFull": false, "expectDeleted": 0 },
+      { "since": { "A": { "services": 2, "profiles": 0, "alerts": 0 } }, "full": false, "limit": 10, "expectKeys": ["services:s3", "profiles:p1", "alerts:a1"], "expectMore": false, "expectFull": false, "expectDeleted": 1 },
+      { "since": {}, "full": true, "limit": 2, "expectKeys": ["services:s1", "services:s2"], "expectMore": true, "expectFull": true, "expectDeleted": 0 },
+      { "since": { "A": { "services": 9, "profiles": 9, "alerts": 9 } }, "full": false, "limit": 10, "expectKeys": [], "expectMore": false, "expectFull": false, "expectDeleted": 0 },
+      { "since": {}, "full": false, "limit": 9999, "expectKeys": ["services:s1", "services:s2", "services:s3", "profiles:p1", "alerts:a1"], "expectMore": false, "expectFull": false, "expectDeleted": 1 }
+    ],
+    "expectClock": 6,
+    "expectVector": { "services": 3, "profiles": 4, "alerts": 6 }
+  },
+  "syncSnapshot": {
+    "expectFirst": { "changed": 2, "put": 2, "deleted": 0 },
+    "expectSecond": { "changed": 1, "put": 0, "deleted": 1 },
+    "expectTombstones": ["a3", "a4"]
+  },
+  "health": {
+    "steps": [
+      { "reachable": false, "now": 1000 },
+      { "reachable": false, "now": 6000 },
+      { "reachable": true, "now": 8000 },
+      { "reachable": false, "now": 9000 },
+      { "reachable": false, "now": 14000 },
+      { "reachable": true, "now": 15000 },
+      { "reachable": true, "now": 16000 },
+      { "reachable": false, "now": 40000 },
+      { "reachable": false, "now": 45000 },
+      { "reachable": true, "now": 46000 }
+    ],
+    "downAfterMs": 5000,
+    "minHealIntervalMs": 30000,
+    "expectEvents": [null, "partition", "heal", null, "partition", null, null, null, "partition", "heal"],
+    "expectState": { "reachable": true, "partitioned": false, "downSince": 0, "lastHealAt": 46000, "lastEventAt": 46000, "lastCheckAt": 46000 }
+  }
+}

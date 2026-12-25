@@ -1,0 +1,39 @@
+name: Pack Dry Run (manual)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pack-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build zip (no publish)
+        run: npm run dist -- --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Verify artifacts
+        run: node scripts/verify-artifacts.js
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Verify update feed
+        run: node scripts/update-test.js
+      - name: Smoke (workspace)
+        run: npx electron . --smoke
+        env:
+          LSM_REPORT_DIR: ${{ github.workspace }}/.lsm-reports
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lsm-pack-dryrun-win
+          path: |
+            release/*.zip
+            release/latest*.yml
+            release/SHA256SUMS
+          if-no-files-found: error

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OpsDeck / Local Service Manager shared configuration",
+  "description": "配置仓库 lsm-schema.json 与配置服务共用的 schema 定义；version 为应用支持版本（SUPPORTED_SCHEMA）单一来源。",
+  "version": 2,
+  "type": "object",
+  "required": ["schemaVersion"],
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1, "default": 2 },
+    "services": {
+      "type": "array",
+      "items": { "type": "object", "required": ["id", "name", "path"] }
+    },
+    "terminals": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "profiles": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "templates": {
+      "type": "array",
+      "items": { "type": "object" }
+    }
+  },
+  "additionalProperties": true,
+  "x-migration": {
+    "from": { "1": "缺失默认字段在应用时自动补齐并提升到 schemaVersion 2，预览中显示迁移提示" },
+    "newer": "远端 schemaVersion 高于本应用支持版本时阻止应用并提示升级应用"
+  }
+}

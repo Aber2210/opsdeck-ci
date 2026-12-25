@@ -1,0 +1,74 @@
+{
+  "parseCases": [
+    {
+      "name": "注释/重复节/空值/引号/CRLF忽略",
+      "text": "; comment line\n# other comment\n[Unit]\nDescription = My Service\nAfter=network.target\n\n[Service]\nExecStart = \"/usr/bin/my app\" --flag\nWorking Directory=/a\nEmpty=\nQuoted='single'\n[Service]\nEnvironment=\"A=1\"\nUnknownKey: colon\n",
+      "expect": {
+        "Unit": { "Description": "My Service", "After": "network.target" },
+        "Service": {
+          "ExecStart": "/usr/bin/my app\" --flag",
+          "Empty": "",
+          "Quoted": "single",
+          "Environment": "A=1"
+        }
+      }
+    },
+    {
+      "name": "CRLF/节尾空白/缩进键忽略/节名含冒号空格/空节",
+      "text": "[Sec]   \r\nKey = value \r\n  indent = skip\r\nkey2=  v2  \r\n[program:my app]\r\ncommand=/bin/run\r\n[Empty]\r\n",
+      "expect": {
+        "Sec": { "Key": "value", "key2": "v2" },
+        "program:my app": { "command": "/bin/run" },
+        "Empty": {}
+      }
+    },
+    {
+      "name": "节前忽略/后值覆盖/含等号值",
+      "text": "orphan=1\n[web]\nPORT = 8080\nPORT=9090\nurl=http://x/y?a=b=c\n",
+      "expect": {
+        "web": { "PORT": "9090", "url": "http://x/y?a=b=c" }
+      }
+    }
+  ],
+  "duplicate": {
+    "text": "[A]\nx=1\n[A]\nx=2\ny=3\n",
+    "expectSections": { "A": { "x": "2", "y": "3" } },
+    "expectWarnings": ["duplicate section: A"]
+  },
+  "migrateCases": [
+    {
+      "name": "systemd 单文件 + 未知段保留告警",
+      "text": "[Unit]\nDescription=Demo\n[Service]\nWorkingDirectory=/srv/demo\nExecStart=/usr/bin/demo --port 3000\n[Install]\nWantedBy=multi-user.target\n[Custom]\nFoo=bar\n",
+      "sourceName": "demo.service",
+      "baseDir": "/etc/systemd/system",
+      "expectItems": [
+        { "name": "Demo", "cwd": "/srv/demo", "cmd": "/usr/bin/demo --port 3000", "type": "generic", "port": null, "source": "systemd" }
+      ],
+      "expectWarnings": ["unknown section: Custom"],
+      "expectSectionKeys": ["Unit", "Service", "Install", "Custom"]
+    },
+    {
+      "name": "supervisor programs + 默认值/空命令/未知段",
+      "text": "[program:web]\ncommand=/usr/bin/web --port 8080\ndirectory=/srv/web\n[program:]\ncommand=/bin/true\n[program:empty]\nautostart=false\n[other]\nk=v\n",
+      "sourceName": "supervisord.conf",
+      "baseDir": "/etc/supervisor",
+      "expectItems": [
+        { "name": "web", "cwd": "/srv/web", "cmd": "/usr/bin/web --port 8080", "type": "generic", "port": null, "source": "supervisor" },
+        { "name": "sup", "cwd": "/etc/supervisor", "cmd": "/bin/true", "type": "generic", "port": null, "source": "supervisor" }
+      ],
+      "expectWarnings": ["unknown section: other"],
+      "expectSectionKeys": ["program:web", "program:", "program:empty", "other"]
+    },
+    {
+      "name": "systemd 缺省名与工作目录",
+      "text": "[Service]\nExecStart=/bin/run\n",
+      "sourceName": "fallback.service",
+      "baseDir": "/etc/systemd/system",
+      "expectItems": [
+        { "name": "fallback.service", "cwd": "/", "cmd": "/bin/run", "type": "generic", "port": null, "source": "systemd" }
+      ],
+      "expectWarnings": [],
+      "expectSectionKeys": ["Service"]
+    }
+  ]
+}

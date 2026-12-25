@@ -1,0 +1,169 @@
+name: CI Gates
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      lsm_runtime:
+        description: 'E2E runtime selector (electron|tauri); tauri runs optional desktop job'
+        required: false
+        default: 'electron'
+        type: choice
+        options:
+          - electron
+          - tauri
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Syntax check (node --check)
+        shell: bash
+        run: |
+          for f in main.js preload.js scripts/*.js; do node --check "$f" || exit 1; done
+      - name: Lint (zero warnings)
+        run: npm run lint
+      - name: Unit tests
+        run: npm run test:unit
+      - name: i18n completeness
+        run: node scripts/i18n-check.js
+      - name: API parity
+        run: node scripts/parity-report.js
+      - name: Capability matrix (no broken/overstated refs)
+        shell: bash
+        run: |
+          if [ ! -d docs ]; then echo "docs not present (public code-only mirror) - skip"; exit 0; fi
+          node scripts/check-capability-matrix.js --strict
+      - name: Docs site (API doc generator + link check)
+        shell: bash
+        run: |
+          if [ ! -d docs ] || [ ! -d docs-site ]; then echo "docs not present (public code-only mirror) - skip"; exit 0; fi
+          npm run docs:check
+      - name: Dependency security (advisory)
+        continue-on-error: true
+        run: node scripts/audit-deps.js
+      - name: Smoke
+        run: npm run smoke
+
+  e2e-matrix:
+    name: E2E matrix (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-15-intel]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install Linux display dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+          npx playwright install-deps chromium
+      - name: E2E (Playwright Electron, ${{ matrix.os }})
+        env:
+          LSM_RUNTIME: electron
+        shell: bash
+        run: |
+          mkdir -p "test-results/ci-${RUNNER_OS}"
+          if [ "${{ runner.os }}" = "Linux" ]; then
+            xvfb-run -a npx playwright test -c test/e2e --output "test-results/ci-${RUNNER_OS}"
+          else
+            npx playwright test -c test/e2e --output "test-results/ci-${RUNNER_OS}"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ci-e2e-${{ matrix.os }}
+          path: test-results
+          if-no-files-found: ignore
+
+  e2e-tauri:
+    name: E2E Tauri runtime (manual, optional)
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.lsm_runtime == 'tauri' }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Runtime selector unit tests
+        run: node --test test/unit/e2e-runtime.test.js
+      - name: Build Tauri debug binary
+        run: cargo build --locked --manifest-path src-tauri/Cargo.toml
+      - name: Tauri runtime CDP E2E (LSM_RUNTIME=tauri)
+        env:
+          LSM_RUNTIME: tauri
+          LSM_TAURI_CDP_E2E: '1'
+        run: node --test test/e2e/tauri-runtime-cdp.test.js
+
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Unit test coverage (Node built-in, no new deps)
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run test:coverage | tee coverage.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ci-coverage
+          path: coverage.txt
+          if-no-files-found: ignore
+
+  docs-site:
+    name: Docs site build (VitePress)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Generate API page and build docs site (ephemeral VitePress)
+        shell: bash
+        run: |
+          if [ ! -d docs ] || [ ! -d docs-site ]; then echo "docs not present (public code-only mirror) - skip"; exit 0; fi
+          node scripts/gen-api-doc.js
+          npx --yes vitepress@1.6.4 build docs-site
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: docs-site-dist
+          path: docs-site/.vitepress/dist
+          if-no-files-found: ignore

@@ -1,0 +1,466 @@
+{
+  "canCases": [
+    {
+      "role": "viewer",
+      "action": "read",
+      "expect": true
+    },
+    {
+      "role": "viewer",
+      "action": "propose",
+      "expect": false
+    },
+    {
+      "role": "operator",
+      "action": "propose",
+      "expect": true
+    },
+    {
+      "role": "operator",
+      "action": "approve",
+      "expect": false
+    },
+    {
+      "role": "approver",
+      "action": "approve",
+      "expect": true
+    },
+    {
+      "role": "approver",
+      "action": "admin",
+      "expect": false
+    },
+    {
+      "role": "admin",
+      "action": "admin",
+      "expect": true
+    },
+    {
+      "role": "unknown",
+      "action": "read",
+      "expect": false
+    },
+    {
+      "role": "viewer",
+      "action": "unknown",
+      "expect": false
+    }
+  ],
+  "allowedTagsCases": [
+    {
+      "user": "alice",
+      "policy": {
+        "allowTagsPerUser": {
+          "alice": [
+            "web",
+            "api"
+          ],
+          "*": []
+        }
+      },
+      "expect": [
+        "web",
+        "api"
+      ]
+    },
+    {
+      "user": "carol",
+      "policy": {
+        "allowTagsPerUser": {
+          "alice": [
+            "web",
+            "api"
+          ],
+          "*": []
+        }
+      },
+      "expect": []
+    },
+    {
+      "user": "eve",
+      "policy": {
+        "allowTagsPerUser": {
+          "alice": [
+            "web"
+          ]
+        }
+      },
+      "expect": null
+    },
+    {
+      "user": "bob",
+      "policy": {
+        "allowTagsPerUser": {
+          "alice": [
+            "web"
+          ],
+          "bob": [
+            1,
+            " web ",
+            ""
+          ]
+        }
+      },
+      "expect": [
+        "web"
+      ]
+    }
+  ],
+  "canAccessCases": [
+    {
+      "user": "alice",
+      "role": "viewer",
+      "svc": {
+        "tags": [
+          "api"
+        ]
+      },
+      "policy": {
+        "allowTagsPerUser": {
+          "alice": [
+            "web"
+          ],
+          "bob": [
+            1,
+            " web ",
+            ""
+          ]
+        }
+      },
+      "expect": false
+    },
+    {
+      "user": "alice",
+      "role": "viewer",
+      "svc": {
+        "tags": [
+          "web"
+        ]
+      },
+      "policy": {
+        "allowTagsPerUser": {
+          "alice": [
+            "web"
+          ]
+        }
+      },
+      "expect": true
+    },
+    {
+      "user": "alice",
+      "role": "viewer",
+      "svc": {
+        "tags": [
+          "db"
+        ]
+      },
+      "policy": {
+        "allowTagsPerUser": {
+          "alice": [
+            "web"
+          ],
+          "bob": [
+            1,
+            " web ",
+            ""
+          ]
+        }
+      },
+      "expect": false
+    },
+    {
+      "user": "alice",
+      "role": "admin",
+      "svc": {
+        "tags": []
+      },
+      "policy": {
+        "allowTagsPerUser": {
+          "alice": [
+            "web"
+          ],
+          "bob": [
+            1,
+            " web ",
+            ""
+          ]
+        }
+      },
+      "expect": true
+    },
+    {
+      "user": "carol",
+      "role": "viewer",
+      "svc": {
+        "tags": [
+          "web"
+        ]
+      },
+      "policy": {
+        "allowTagsPerUser": {
+          "alice": [
+            "web"
+          ],
+          "*": []
+        }
+      },
+      "expect": false
+    },
+    {
+      "user": "eve",
+      "role": "viewer",
+      "svc": {
+        "tags": []
+      },
+      "policy": {
+        "allowTagsPerUser": {
+          "alice": [
+            "web"
+          ],
+          "bob": [
+            1,
+            " web ",
+            ""
+          ]
+        }
+      },
+      "expect": true
+    }
+  ],
+  "filterCases": [
+    {
+      "user": "alice",
+      "role": "viewer",
+      "services": [
+        {
+          "id": "s1",
+          "tags": [
+            "web"
+          ]
+        },
+        {
+          "id": "s2",
+          "tags": [
+            "db"
+          ]
+        },
+        {
+          "id": "s3",
+          "tags": [
+            "web",
+            "db"
+          ]
+        },
+        {
+          "id": "s4"
+        }
+      ],
+      "policy": {
+        "allowTagsPerUser": {
+          "alice": [
+            "web"
+          ],
+          "bob": [
+            1,
+            " web ",
+            ""
+          ]
+        }
+      },
+      "expect": [
+        "s1",
+        "s3"
+      ]
+    },
+    {
+      "user": "carol",
+      "role": "viewer",
+      "services": [
+        {
+          "id": "s1",
+          "tags": [
+            "web"
+          ]
+        }
+      ],
+      "policy": {
+        "allowTagsPerUser": {
+          "alice": [
+            "web"
+          ],
+          "*": []
+        }
+      },
+      "expect": []
+    },
+    {
+      "user": "eve",
+      "role": "viewer",
+      "services": [
+        {
+          "id": "s1",
+          "tags": [
+            "web"
+          ]
+        }
+      ],
+      "policy": {
+        "allowTagsPerUser": {
+          "alice": [
+            "web"
+          ],
+          "bob": [
+            1,
+            " web ",
+            ""
+          ]
+        }
+      },
+      "expect": [
+        "s1"
+      ]
+    }
+  ],
+  "policyCases": [
+    {
+      "services": [
+        {
+          "name": "x",
+          "tags": [
+            "production"
+          ],
+          "health": {
+            "type": "none"
+          },
+          "env": [
+            {
+              "key": "password",
+              "value": "plain"
+            }
+          ]
+        }
+      ],
+      "policy": {
+        "forbiddenEnvKeys": [
+          "password",
+          "token"
+        ],
+        "requiredHealthTags": [
+          "production"
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "violations": [
+          "x.env.password: 明文敏感键（应使用 ${SECRET:} 引用）",
+          "x: 标签 [production] 要求配置健康检查"
+        ]
+      }
+    },
+    {
+      "services": [
+        {
+          "name": "y",
+          "tags": [],
+          "health": {
+            "type": "http"
+          },
+          "env": [
+            {
+              "key": "password",
+              "value": "${SECRET:pw}"
+            }
+          ]
+        }
+      ],
+      "policy": {
+        "forbiddenEnvKeys": [
+          "password"
+        ],
+        "requiredHealthTags": [
+          "production"
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "violations": []
+      }
+    },
+    {
+      "services": [],
+      "policy": {
+        "allowTagsPerUser": {
+          "alice": [
+            "web",
+            "api"
+          ],
+          "*": [],
+          "bob": "bad",
+          "carol": [
+            1,
+            "  ",
+            "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          ],
+          "bad user": [
+            "x"
+          ]
+        }
+      },
+      "expect": {
+        "ok": false,
+        "violations": [
+          "allowTagsPerUser.bob: 必须为标签数组",
+          "allowTagsPerUser.carol: 标签须为非空字符串且 ≤40 字",
+          "allowTagsPerUser.carol: 标签须为非空字符串且 ≤40 字",
+          "allowTagsPerUser.carol: 标签须为非空字符串且 ≤40 字",
+          "allowTagsPerUser.bad user: 用户名不合法"
+        ]
+      }
+    },
+    {
+      "services": [],
+      "policy": {
+        "allowTagsPerUser": [
+          "x"
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "violations": [
+          "allowTagsPerUser: 必须为用户到标签数组的对象"
+        ]
+      }
+    },
+    {
+      "services": [
+        {
+          "id": "svc1",
+          "tags": [
+            "production"
+          ],
+          "env": [
+            {
+              "key": "API_TOKEN",
+              "value": "abc"
+            }
+          ]
+        }
+      ],
+      "policy": {
+        "forbiddenEnvKeys": [
+          "token"
+        ],
+        "requiredHealthTags": [
+          "production"
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "violations": [
+          "svc1.env.API_TOKEN: 明文敏感键（应使用 ${SECRET:} 引用）",
+          "svc1: 标签 [production] 要求配置健康检查"
+        ]
+      }
+    }
+  ]
+}

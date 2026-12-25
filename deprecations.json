@@ -1,0 +1,9 @@
+{
+  "schema": 3,
+  "entries": [
+    { "type": "rest-field", "target": "GET /api/v1/*", "field": "?token=（查询参数传令牌）",
+      "message": "查询串进入反代/访问日志（泄漏面）——已移除，改用 Authorization: Bearer 头（docs/36）",
+      "since": "14.1", "remove": "15.0", "removed": "15.0.1",
+      "note": "Removed in 15.0.1 batch-1 hardening; opt-in escape hatch: env LSM_ALLOW_QUERY_TOKEN=1 (warns on every use)" }
+  ]
+}

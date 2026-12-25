@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"","local":true,"windows":["*"],"permissions":["core:default","dialog:default","opener:default","global-shortcut:allow-register","global-shortcut:allow-unregister","updater:default","autostart:allow-enable","autostart:allow-disable"]}}

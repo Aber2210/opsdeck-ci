@@ -1,0 +1,17 @@
+# dependencies
+node_modules/
+
+# build artifacts
+release/
+dist/
+
+# test artifacts
+test-results/
+playwright-report/
+
+# tauri/rust
+src-tauri/target/
+
+# runtime data
+*.log
+.lsm-reports/

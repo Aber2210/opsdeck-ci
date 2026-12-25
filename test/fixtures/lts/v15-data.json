@@ -1,0 +1,19 @@
+{
+  "version": 9,
+  "services": [
+    { "id": "11111111-1111-1111-1111-111111111111", "name": "web", "type": "node", "host": "local", "tags": ["prod"], "health": { "type": "http", "port": 8080, "path": "/health" }, "commands": [], "dependsOn": [] }
+  ],
+  "terminals": [{ "id": "terminal-1", "name": "bash" }],
+  "settings": { "language": "zh-CN", "metrics": { "enabled": false, "port": 9927, "bind": "127.0.0.1" }, "observability": { "otlp": { "enabled": true } }, "card": { "showNote": true, "size": "m" } },
+  "lastRunning": [],
+  "profiles": [{ "id": "33333333-3333-3333-3333-333333333333", "name": "prod", "serviceIds": ["11111111-1111-1111-1111-111111111111"] }],
+  "workspaces": [{ "id": "44444444-4444-4444-4444-444444444444", "name": "all", "query": "", "tagFilter": "", "statusFilter": "all", "layout": "grid" }],
+  "templates": [],
+  "history": [],
+  "pluginPins": { "legacy-plugin": { "hash": "abcdef", "pub": null } },
+  "alertHistory": [{ "ts": 1, "kind": "fire" }],
+  "audit": [{ "ts": 1, "action": "test", "detail": "" }],
+  "fedProfiles": [],
+  "syncQueue": [],
+  "agentProposals": []
+}
